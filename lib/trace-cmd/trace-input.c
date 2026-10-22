@@ -645,7 +645,7 @@ static int read_header_files(struct tracecmd_input *handle)
 	return -1;
 }
 
-static int regex_event_buf(const char *file, int size, regex_t *epreg)
+static int regex_event_buf(const char *file, size_t size, regex_t *epreg)
 {
 	char *buf;
 	char *line;
@@ -2461,7 +2461,7 @@ tracecmd_get_cursor(struct tracecmd_input *handle, int cpu)
  */
 struct tep_record *
 tracecmd_translate_data(struct tracecmd_input *handle,
-			void *ptr, int size)
+			void *ptr, size_t size)
 {
 	struct tep_handle *pevent = handle->pevent;
 	struct tep_record *record;
@@ -3605,7 +3605,7 @@ static int tsync_offset_cmp(const void *a, const void *b)
 			safe_read(ts_offsets->ts_samples[ii].type, 8);	\
 	} while (0)
 
-static int tsync_cpu_offsets_load(struct tracecmd_input *handle, char *buf, int size)
+static int tsync_cpu_offsets_load(struct tracecmd_input *handle, char *buf, size_t size)
 {
 	struct tep_handle *tep = handle->pevent;
 	struct timesync_offsets *ts_offsets;
@@ -3701,10 +3701,11 @@ static void trace_guests_free(struct tracecmd_input *handle)
 	}
 }
 
-static int trace_guest_load(struct tracecmd_input *handle, char *buf, int size)
+static int trace_guest_load(struct tracecmd_input *handle, char *buf, size_t size)
 {
 	struct guest_trace_info *guest = NULL;
 	unsigned int cpu;
+	size_t len, min_size = sizeof(long long) + sizeof(int) + 1;
 	int i;
 
 	guest = calloc(1, sizeof(struct guest_trace_info));
@@ -3720,20 +3721,23 @@ static int trace_guest_load(struct tracecmd_input *handle, char *buf, int size)
 	 *	int (4 bytes) Host PID, running the guest CPU
 	 */
 
-	guest->name = strndup(buf, size);
+	/*
+	 * Make sure the size is enough for at least an empty string,
+	 * the trace-id and number of CPUs
+	 */
+	if (size < min_size)
+		goto error;
+	guest->name = strndup(buf, size - min_size);
 	if (!guest->name)
 		goto error;
-	buf += strlen(guest->name) + 1;
-	size -= strlen(guest->name) + 1;
+	len = strlen(guest->name) + 1;
+	buf += len;
+	size -= len;
 
-	if (size < sizeof(long long))
-		goto error;
 	guest->trace_id = tep_read_number(handle->pevent, buf, sizeof(long long));
 	buf += sizeof(long long);
 	size -= sizeof(long long);
 
-	if (size < sizeof(int))
-		goto error;
 	guest->vcpu_count = tep_read_number(handle->pevent, buf, sizeof(int));
 	buf += sizeof(int);
 	size -= sizeof(int);
@@ -3913,7 +3917,7 @@ __hidden unsigned long long tcmd_get_last_option_offset(struct tracecmd_input *h
 	return handle->options_last_offset;
 }
 
-static int handle_option_done(struct tracecmd_input *handle, char *buf, int size)
+static int handle_option_done(struct tracecmd_input *handle, char *buf, size_t size)
 {
 	unsigned long long offset;
 
@@ -3934,7 +3938,7 @@ static int handle_option_done(struct tracecmd_input *handle, char *buf, int size
 	return handle_options(handle);
 }
 
-static inline int save_read_number(struct tep_handle *tep, char *data, int *data_size,
+static inline int save_read_number(struct tep_handle *tep, char *data, size_t *data_size,
 				   int *read_pos, int bytes, unsigned long long *num)
 {
 	if (bytes > *data_size)
@@ -3946,28 +3950,26 @@ static inline int save_read_number(struct tep_handle *tep, char *data, int *data
 	return 0;
 }
 
-static inline char *save_read_string(char *data, int *data_size, int *read_pos)
+static inline char *save_read_string(char *data, size_t *data_size, int *read_pos)
 {
 	char *str;
+	size_t len;
 
 	if (*data_size < 1)
 		return NULL;
 
-	str = strdup(data + *read_pos);
+	str = strndup(data + *read_pos, *data_size - 1);
 	if (!str)
 		return NULL;
-	*data_size -= (strlen(str) + 1);
-	if (*data_size < 0) {
-		free(str);
-		return NULL;
-	}
-	*read_pos += (strlen(str) + 1);
+	len = strlen(str) + 1;
+	*data_size -= len;
+	*read_pos += len;
 
 	return str;
 }
 
 static int handle_buffer_option(struct tracecmd_input *handle,
-				unsigned short id, char *data, int size)
+				unsigned short id, char *data, size_t size)
 {
 	struct input_buffer_instance *buff;
 	struct cpu_file_data *cpu_data;
@@ -4075,7 +4077,8 @@ static int handle_options(struct tracecmd_input *handle)
 {
 	long long offset;
 	unsigned short option;
-	unsigned int size;
+	unsigned int size_u32;
+	size_t size;
 	unsigned short id, flags;
 	char *cpustats = NULL;
 	struct hook_list *hook;
@@ -4107,9 +4110,10 @@ static int handle_options(struct tracecmd_input *handle)
 			break;
 
 		/* next 4 bytes is the size of the option */
-		ret = read4(handle, &size);
+		ret = read4(handle, &size_u32);
 		if (ret)
 			goto out;
+		size = size_u32;
 		free(buf);
 		buf = malloc(size);
 		if (!buf) {
@@ -4648,7 +4652,7 @@ static void extract_trace_clock(struct tracecmd_input *handle, char *line)
 }
 
 void tracecmd_parse_trace_clock(struct tracecmd_input *handle,
-				char *file, int size __maybe_unused)
+				char *file, size_t size __maybe_unused)
 {
 	char *line;
 	char *next = NULL;

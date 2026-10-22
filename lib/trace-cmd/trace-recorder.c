@@ -45,7 +45,7 @@ struct tracecmd_recorder {
 	unsigned	flags;
 };
 
-static int append_file(int size, int dst, int src)
+static int append_file(size_t size, int dst, int src)
 {
 	char buf[size];
 	int r;
