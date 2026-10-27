@@ -166,6 +166,54 @@ enum {
 };
 
 enum {
+	TRACECMD_OPTION_TYPE_INTEGER,
+	TRACECMD_OPTION_TYPE_STRING,
+	TRACECMD_OPTION_TYPE_STRINGS,
+	TRACECMD_OPTION_TYPE_STRING_OR_EMPTY,
+	TRACECMD_OPTION_TYPE_STRUCT
+};
+
+#define TRACECMD_OPTION_SIZE_VARY ((size_t) -1)
+
+struct option_type {
+	unsigned short type;
+	size_t size;
+};
+
+static const struct option_type tracecmd_options[] = {
+	[TRACECMD_OPTION_DONE]		= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_DATE]		= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_CPUSTAT]	= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_BUFFER]	= {TRACECMD_OPTION_TYPE_STRUCT, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_TRACECLOCK]	= {TRACECMD_OPTION_TYPE_STRING_OR_EMPTY,
+		TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_UNAME]		= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_HOOK]		= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_OFFSET]	= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_CPUCOUNT]	= {TRACECMD_OPTION_TYPE_INTEGER, 4},
+	[TRACECMD_OPTION_VERSION]	= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_PROCMAPS]	= {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_TRACEID]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_TIME_SHIFT]	= {TRACECMD_OPTION_TYPE_STRUCT, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_GUEST]		= {TRACECMD_OPTION_TYPE_STRUCT, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_TSC2NSEC]	= {TRACECMD_OPTION_TYPE_STRUCT, 16},
+	[TRACECMD_OPTION_STRINGS]	= {TRACECMD_OPTION_TYPE_STRINGS, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_HEADER_INFO]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_FTRACE_EVENTS]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_EVENT_FORMATS]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_KALLSYMS]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_PRINTK]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_CMDLINES]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_BUFFER_TEXT]	= {TRACECMD_OPTION_TYPE_STRUCT, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_BTF_FILE]	= {TRACECMD_OPTION_TYPE_INTEGER, 8},
+	[TRACECMD_OPTION_LAST_BOOT_INFO] = {TRACECMD_OPTION_TYPE_STRING, TRACECMD_OPTION_SIZE_VARY},
+	[TRACECMD_OPTION_MODULES_FILE]	= {TRACECMD_OPTION_TYPE_INTEGER, 8}
+};
+
+_Static_assert(sizeof(tracecmd_options) == TRACECMD_OPTION_MAX * sizeof(struct option_type),
+	       "tracecmd_options[] size does not match the TRACECMD_OPTION enum size");
+
+enum {
 	TRACECMD_FL_IGNORE_DATE		= (1 << 0),
 	TRACECMD_FL_BUFFER_INSTANCE	= (1 << 1),
 	TRACECMD_FL_IN_USECS		= (1 << 2),
@@ -242,7 +290,7 @@ tracecmd_peek_next_data(struct tracecmd_input *handle, int *rec_cpu);
 
 struct tep_record *
 tracecmd_translate_data(struct tracecmd_input *handle,
-			void *ptr, int size);
+			void *ptr, size_t size);
 struct tep_record *
 tracecmd_read_cpu_last(struct tracecmd_input *handle, int cpu);
 int tracecmd_refresh_record(struct tracecmd_input *handle,
@@ -312,7 +360,7 @@ struct tracecmd_output *tracecmd_create_file_latency(const char *output_file, in
 						     int file_version, const char *compression);
 
 struct tracecmd_option *tracecmd_add_option(struct tracecmd_output *handle,
-					    unsigned short id, int size,
+					    unsigned short id, size_t size,
 					    const void *data);
 struct tracecmd_option *
 tracecmd_add_option_v(struct tracecmd_output *handle,
@@ -407,7 +455,7 @@ void tracecmd_msg_handle_close(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_send_init_data(struct tracecmd_msg_handle *msg_handle,
 				unsigned int **client_ports);
 int tracecmd_msg_data_send(struct tracecmd_msg_handle *msg_handle,
-			       const char *buf, int size);
+			       const char *buf, size_t size);
 int tracecmd_msg_finish_sending_data(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_flush_data(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_send_close_msg(struct tracecmd_msg_handle *msg_handle);

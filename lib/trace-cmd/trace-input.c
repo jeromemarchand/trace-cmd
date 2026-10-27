@@ -4073,6 +4073,29 @@ fail:
 	return -1;
 }
 
+static int check_option(unsigned short option, char *buf, size_t size)
+{
+	struct option_type t;
+
+	if (option >= TRACECMD_OPTION_MAX)
+		return 0;
+	t = tracecmd_options[option];
+	if (t.size != TRACECMD_OPTION_SIZE_VARY && size < t.size)
+		return -ENOTSUP;
+
+	if (t.type == TRACECMD_OPTION_TYPE_STRING
+	   || t.type == TRACECMD_OPTION_TYPE_STRINGS) {
+		if (size == 0)
+			return -ENOTSUP;
+		buf[size-1] = '\0';
+	}
+
+	if (t.type == TRACECMD_OPTION_TYPE_STRING_OR_EMPTY && size > 0)
+		buf[size-1] = '\0';
+
+	return 0;
+}
+
 static int handle_options(struct tracecmd_input *handle)
 {
 	long long offset;
@@ -4123,6 +4146,12 @@ static int handle_options(struct tracecmd_input *handle)
 		ret = do_read_check(handle, buf, size);
 		if (ret)
 			goto out;
+		ret = check_option(option, buf, size);
+		if (ret) {
+			if (ret == -ENOTSUP)
+				continue;
+			goto out;
+		}
 
 		switch (option) {
 		case TRACECMD_OPTION_DATE:
@@ -4203,6 +4232,8 @@ static int handle_options(struct tracecmd_input *handle)
 				goto out;
 			break;
 		case TRACECMD_OPTION_TRACECLOCK:
+			if (size == 0)
+				break;
 			tracecmd_parse_trace_clock(handle, buf, size);
 			if (!handle->ts2secs)
 				handle->use_trace_clock = true;
@@ -4234,8 +4265,6 @@ static int handle_options(struct tracecmd_input *handle)
 				trace_pid_map_load(handle, buf);
 			break;
 		case TRACECMD_OPTION_TRACEID:
-			if (size < 8)
-				break;
 			handle->trace_id = tep_read_number(handle->pevent,
 							   buf, 8);
 			break;
@@ -4243,7 +4272,7 @@ static int handle_options(struct tracecmd_input *handle)
 			trace_guest_load(handle, buf, size);
 			break;
 		case TRACECMD_OPTION_TSC2NSEC:
-			if (size < 16 || (handle->flags & TRACECMD_FL_RAW_TS))
+			if ((handle->flags & TRACECMD_FL_RAW_TS))
 				break;
 			handle->tsc_calc.mult = tep_read_number(handle->pevent,
 								buf, 4);
@@ -4274,8 +4303,6 @@ static int handle_options(struct tracecmd_input *handle)
 		case TRACECMD_OPTION_CMDLINES:
 		case TRACECMD_OPTION_BTF_FILE:
 		case TRACECMD_OPTION_MODULES_FILE:
-			if (size < 8)
-				break;
 			section_add_or_update(handle, option, -1,
 					      tep_read_number(handle->pevent, buf, 8), 0);
 			break;
