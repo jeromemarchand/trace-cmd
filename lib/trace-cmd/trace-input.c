@@ -645,7 +645,7 @@ static int read_header_files(struct tracecmd_input *handle)
 	return -1;
 }
 
-static int regex_event_buf(const char *file, int size, regex_t *epreg)
+static int regex_event_buf(const char *file, size_t size, regex_t *epreg)
 {
 	char *buf;
 	char *line;
@@ -2459,7 +2459,7 @@ tracecmd_get_cursor(struct tracecmd_input *handle, int cpu)
  */
 struct tep_record *
 tracecmd_translate_data(struct tracecmd_input *handle,
-			void *ptr, int size)
+			void *ptr, size_t size)
 {
 	struct tep_handle *pevent = handle->pevent;
 	struct tep_record *record;
@@ -3603,7 +3603,7 @@ static int tsync_offset_cmp(const void *a, const void *b)
 			safe_read(ts_offsets->ts_samples[ii].type, 8);	\
 	} while (0)
 
-static int tsync_cpu_offsets_load(struct tracecmd_input *handle, char *buf, int size)
+static int tsync_cpu_offsets_load(struct tracecmd_input *handle, char *buf, size_t size)
 {
 	struct tep_handle *tep = handle->pevent;
 	struct timesync_offsets *ts_offsets;
@@ -3626,11 +3626,9 @@ static int tsync_cpu_offsets_load(struct tracecmd_input *handle, char *buf, int 
 		safe_read_loop(scaling);
 	}
 
-	if (size > 0) {
-		for (i = 0; i < handle->host.cpu_count; i++) {
-			ts_offsets = &handle->host.ts_offsets[i];
-			safe_read_loop(fraction);
-		}
+	for (i = 0; i < handle->host.cpu_count; i++) {
+		ts_offsets = &handle->host.ts_offsets[i];
+		safe_read_loop(fraction);
 	}
 
 	for (i = 0; i < handle->host.cpu_count; i++) {

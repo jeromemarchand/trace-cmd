@@ -1803,7 +1803,7 @@ tracecmd_add_option_v(struct tracecmd_output *handle,
  */
 struct tracecmd_option *
 tracecmd_add_option(struct tracecmd_output *handle,
-		    unsigned short id, int size, const void *data)
+		    unsigned short id, size_t size, const void *data)
 {
 	struct iovec vect;
 

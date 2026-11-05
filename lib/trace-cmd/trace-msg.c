@@ -338,7 +338,7 @@ static int msg_send_nofree(struct tracecmd_msg_handle *msg_handle, struct tracec
 	return ret;
 }
 
-static int msg_read(int fd, void *buf, u32 size, int *n)
+static int msg_read(int fd, void *buf, size_t size, int *n)
 {
 	ssize_t r;
 
@@ -360,7 +360,7 @@ static int msg_read(int fd, void *buf, u32 size, int *n)
 static char scratch_buf[MSG_MAX_LEN];
 
 static int msg_read_extra(int fd, struct tracecmd_msg *msg,
-			  int *n, int size)
+			  int *n, size_t size)
 {
 	int cmd, cmd_size, rsize;
 	int ret;
@@ -793,7 +793,7 @@ int tracecmd_msg_cont(struct tracecmd_msg_handle *msg_handle)
 }
 
 int tracecmd_msg_data_send(struct tracecmd_msg_handle *msg_handle,
-			   const char *buf, int size)
+			   const char *buf, size_t size)
 {
 	struct tracecmd_msg msg;
 	int n;

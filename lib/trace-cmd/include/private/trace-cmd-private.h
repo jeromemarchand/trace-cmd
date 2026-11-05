@@ -288,7 +288,7 @@ tracecmd_peek_next_data(struct tracecmd_input *handle, int *rec_cpu);
 
 struct tep_record *
 tracecmd_translate_data(struct tracecmd_input *handle,
-			void *ptr, int size);
+			void *ptr, size_t size);
 struct tep_record *
 tracecmd_read_cpu_last(struct tracecmd_input *handle, int cpu);
 int tracecmd_refresh_record(struct tracecmd_input *handle,
@@ -358,7 +358,7 @@ struct tracecmd_output *tracecmd_create_file_latency(const char *output_file, in
 						     int file_version, const char *compression);
 
 struct tracecmd_option *tracecmd_add_option(struct tracecmd_output *handle,
-					    unsigned short id, int size,
+					    unsigned short id, size_t size,
 					    const void *data);
 struct tracecmd_option *
 tracecmd_add_option_v(struct tracecmd_output *handle,
@@ -453,7 +453,7 @@ void tracecmd_msg_handle_close(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_send_init_data(struct tracecmd_msg_handle *msg_handle,
 				unsigned int **client_ports);
 int tracecmd_msg_data_send(struct tracecmd_msg_handle *msg_handle,
-			       const char *buf, int size);
+			       const char *buf, size_t size);
 int tracecmd_msg_finish_sending_data(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_flush_data(struct tracecmd_msg_handle *msg_handle);
 int tracecmd_msg_send_close_msg(struct tracecmd_msg_handle *msg_handle);
