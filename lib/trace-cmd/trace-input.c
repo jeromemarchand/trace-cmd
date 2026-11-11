@@ -3739,6 +3739,8 @@ static int trace_guest_load(struct tracecmd_input *handle, char *buf, size_t siz
 	size -= sizeof(long long);
 
 	guest->vcpu_count = tep_read_number(handle->pevent, buf, sizeof(int));
+	if (guest->vcpu_count > TRACECMD_MAX_CPUS || guest->vcpu_count < 0)
+		goto error;
 	buf += sizeof(int);
 	size -= sizeof(int);
 
@@ -4025,11 +4027,15 @@ static int handle_buffer_option(struct tracecmd_input *handle,
 		buff->cpus = tmp;
 		if (!buff->cpus)
 			return 0;
+		if (buff->cpus > TRACECMD_MAX_CPUS)
+			return -1;
 		cpu_data = calloc(buff->cpus, sizeof(*cpu_data));
 		if (!cpu_data)
 			return -1;
 		for (i = 0; i < buff->cpus; i++) {
 			if (save_read_number(handle->pevent, data, &size, &rsize, 4, &tmp))
+				goto fail;
+			if (tmp > TRACECMD_MAX_CPUS)
 				goto fail;
 			if ((long long)tmp > max_cpu)
 				max_cpu = tmp;
@@ -4252,6 +4258,10 @@ static int handle_options(struct tracecmd_input *handle)
 		case TRACECMD_OPTION_CPUCOUNT:
 			cpus = *(int *)buf;
 			handle->cpus = tep_read_number(handle->pevent, &cpus, 4);
+			if (handle->cpus < 0 || handle->cpus > TRACECMD_MAX_CPUS) {
+				ret = -EINVAL;
+				goto out;
+			}
 			if (handle->cpus > handle->max_cpu)
 				handle->max_cpu = handle->cpus;
 			tep_set_cpus(handle->pevent, handle->cpus);
