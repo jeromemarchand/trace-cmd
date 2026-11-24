@@ -2009,7 +2009,7 @@ static void disable_func_stack_trace_instance(struct buffer_instance *instance)
 	content = tracefs_instance_file_read(instance->tracefs,
 					     "current_tracer", &size);
 	cond = strstrip(content);
-	if (memcmp(cond, "function", size - (cond - content)) !=0)
+	if (strncmp(cond, "function", size - (cond - content)) !=0)
 		goto out;
 
 	set_option(instance, "nofunc_stack_trace");
