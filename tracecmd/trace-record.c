@@ -4780,7 +4780,7 @@ static void record_data(struct common_record_context *ctx)
 				int cpus = instance->cpu_count != local_cpu_count ?
 					instance->cpu_count : 0;
 
-				if (instance->msg_handle)
+				if (is_guest(instance))
 					continue;
 				tracecmd_add_buffer_info(handle,
 							tracefs_instance_get_name(instance->tracefs),
