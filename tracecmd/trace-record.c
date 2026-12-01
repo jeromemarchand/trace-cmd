@@ -786,7 +786,6 @@ static void tell_guests_to_stop(struct common_record_context *ctx)
 			if (!is_proxy(instance)) {
 				tracecmd_msg_wait_close_resp(instance->msg_handle);
 				tracecmd_msg_handle_close(instance->msg_handle);
-				instance->msg_handle = NULL;
 			}
 		}
 	}
@@ -4061,7 +4060,6 @@ static void finish_network(struct tracecmd_msg_handle *msg_handle)
 		tracecmd_msg_send_close_msg(msg_handle);
 	tracecmd_msg_handle_close(msg_handle);
 	free(host);
-	host = NULL;
 }
 
 static int open_guest_fifos(const char *guest, int **fds)
@@ -4698,10 +4696,9 @@ static void record_data(struct common_record_context *ctx)
 			write_guest_file(instance);
 			if (is_proxy(instance))
 				have_proxy = true;
-		} else if (host && instance->msg_handle) {
+		} else if (host && instance->msg_handle)
 			finish_network(instance->msg_handle);
-			instance->msg_handle = NULL;
-		} else
+		else
 			local = true;
 	}
 
@@ -4761,7 +4758,6 @@ static void record_data(struct common_record_context *ctx)
 				tracecmd_msg_read_options(instance->msg_handle, handle);
 				tracecmd_msg_wait_close_resp(instance->msg_handle);
 				tracecmd_msg_handle_close(instance->msg_handle);
-				instance->msg_handle = NULL;
 			}
 		}
 
