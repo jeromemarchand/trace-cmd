@@ -4088,8 +4088,14 @@ static int check_option(unsigned short option, char *buf, size_t size)
 {
 	struct option_type t;
 
-	if (option >= TRACECMD_OPTION_MAX)
+	/*
+	 * Let the default case handle unknown options and we don't
+	 * want to skip the handling of TRACECMD_OPTION_DONE (the size
+	 * is already checked in handle_option_done()).
+	 */
+	if (option >= TRACECMD_OPTION_MAX || option == TRACECMD_OPTION_DONE)
 		return 0;
+
 	t = tracecmd_options[option];
 	if (t.size != TRACECMD_OPTION_SIZE_VARY && size < t.size)
 		return -ENOTSUP;
